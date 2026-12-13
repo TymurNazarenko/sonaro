@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent"
-              android:orientation="vertical"
-              android:background="#1A0B2E">
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="#FFFFFF">
 
-    <!-- Tab content -->
+    <!-- Tabs content -->
     <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
 
-        <!-- Main tab -->
+        <!-- Home tab -->
         <LinearLayout
-                android:id="@+id/mainTab"
+                android:id="@+id/homeTab"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical">
@@ -23,10 +23,15 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="32dp"
                     android:gravity="center"
-                    android:text="Sonaro"
-                    android:textColor="#FFFFFF"
+                    android:text="SONARO"
                     android:textSize="32sp"
                     android:textStyle="bold" />
+
+            <!-- Divider -->
+            <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="?android:attr/listDivider" />
 
             <LinearLayout
                     android:layout_width="match_parent"
@@ -40,7 +45,6 @@
                         android:layout_width="160dp"
                         android:layout_height="160dp"
                         android:background="@drawable/bg_power_button"
-                        android:backgroundTint="#C83232"
                         android:src="@drawable/ic_power"
                         android:scaleType="fitCenter"
                         android:padding="10dp"
@@ -54,8 +58,6 @@
                         android:layout_marginTop="24dp"
                         android:gravity="center"
                         android:text="Listening in the background."
-                        android:textColor="#B39DFF"
-                        android:textSize="16sp"
                         android:visibility="invisible" />
             </LinearLayout>
         </LinearLayout>
@@ -78,16 +80,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Sonaro will react to the phrase \&quot;Hey Jarvis\&quot;."
-                        android:textColor="#FFFFFF"
-                        android:textSize="18sp" />
+                        android:textSize="24sp" />
 
                 <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:text="When the phrase is spoken, Sonaro will: "
-                        android:textColor="#FFFFFF"
-                        android:textSize="16sp" />
+                        android:text="When the phrase is spoken, Sonaro will: "/>
 
                 <CheckBox
                         android:id="@+id/flashCheckBox"
@@ -95,8 +94,6 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="Flash flashlight"
-                        android:textColor="#FFFFFF"
-                        android:buttonTint="#7C4DFF"
                         android:checked="true" />
 
                 <CheckBox
@@ -104,8 +101,6 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Unlock screen"
-                        android:textColor="#FFFFFF"
-                        android:buttonTint="#7C4DFF"
                         android:checked="true" />
 
                 <!-- Brightness -->
@@ -119,17 +114,13 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Increase brightness to"
-                            android:textColor="#FFFFFF"
-                            android:textSize="16sp" />
+                            android:text="Increase brightness to"/>
 
                     <TextView
                             android:id="@+id/brightnessValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="100%"
-                            android:textColor="#B39DFF"
-                            android:textSize="16sp" />
+                            android:text="100%"/>
                 </LinearLayout>
 
                 <SeekBar
@@ -137,9 +128,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:max="100"
-                        android:progress="100"
-                        android:progressTint="#7C4DFF"
-                        android:thumbTint="#7C4DFF" />
+                        android:progress="100"/>
 
                 <!-- Volume -->
                 <LinearLayout
@@ -152,17 +141,13 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Increase volume to"
-                            android:textColor="#FFFFFF"
-                            android:textSize="16sp" />
+                            android:text="Increase volume to"/>
 
                     <TextView
                             android:id="@+id/volumeValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="100%"
-                            android:textColor="#B39DFF"
-                            android:textSize="16sp" />
+                            android:text="100%"/>
                 </LinearLayout>
 
                 <SeekBar
@@ -170,9 +155,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:max="100"
-                        android:progress="100"
-                        android:progressTint="#7C4DFF"
-                        android:thumbTint="#7C4DFF" />
+                        android:progress="100" />
 
                 <CheckBox
                         android:id="@+id/soundCheckBox"
@@ -180,26 +163,14 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:text="Play sound"
-                        android:textColor="#FFFFFF"
-                        android:buttonTint="#7C4DFF"
                         android:checked="true" />
 
                 <!-- Custom alarm sound -->
-                <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Alarm sound"
-                        android:textColor="#FFFFFF"
-                        android:textSize="14sp" />
-
                 <TextView
                         android:id="@+id/soundFileName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Default alarm"
-                        android:textColor="#B39DFF"
-                        android:textSize="14sp"
                         android:singleLine="true"
                         android:ellipsize="middle" />
 
@@ -214,9 +185,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Choose file"
-                            android:textColor="#FFFFFF"
-                            android:backgroundTint="#7C4DFF" />
+                            android:text="Choose file"/>
 
                     <Button
                             android:id="@+id/clearSoundButton"
@@ -224,18 +193,14 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
-                            android:text="Clear"
-                            android:textColor="#FFFFFF"
-                            android:backgroundTint="#7C4DFF" />
+                            android:text="Clear"/>
                 </LinearLayout>
 
                 <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:text="For the following: "
-                        android:textColor="#FFFFFF"
-                        android:textSize="16sp" />
+                        android:text="For the following: "/>
 
                 <!-- Duration (1-30 s, SeekBar progress 0-29) -->
                 <LinearLayout
@@ -248,17 +213,13 @@
                             android:id="@+id/durationValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="5"
-                            android:textColor="#B39DFF"
-                            android:textSize="16sp" />
+                            android:text="5"/>
 
                     <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
-                            android:text="seconds"
-                            android:textColor="#FFFFFF"
-                            android:textSize="16sp" />
+                            android:text="seconds"/>
                 </LinearLayout>
 
                 <SeekBar
@@ -266,39 +227,33 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:max="29"
-                        android:progress="4"
-                        android:progressTint="#7C4DFF"
-                        android:thumbTint="#7C4DFF" />
+                        android:progress="4"/>
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
+
+
 
     <!-- Divider -->
     <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#33FFFFFF" />
+            android:background="?android:attr/listDivider" />
 
-    <!-- Bottom tab bar -->
+    <!-- Bottom bar with tabs -->
     <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:orientation="horizontal"
-            android:background="#241040">
+            android:orientation="horizontal">
 
         <TextView
-                android:id="@+id/tabMain"
+                android:id="@+id/tabHome"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:text="Main"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:textColor="#B39DFF"
-                android:clickable="true"
-                android:focusable="true"
-                android:background="?android:attr/selectableItemBackground" />
+                android:text="Home"
+                android:background="?android:attr/selectableItemBackground"/>
 
         <TextView
                 android:id="@+id/tabSettings"
@@ -307,10 +262,6 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="Settings"
-                android:textSize="16sp"
-                android:textColor="#80FFFFFF"
-                android:clickable="true"
-                android:focusable="true"
-                android:background="?android:attr/selectableItemBackground" />
+                android:background="?android:attr/selectableItemBackground"/>
     </LinearLayout>
 </LinearLayout>

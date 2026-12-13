@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Sonaro" parent="android:Theme.Material.Light.NoActionBar"/>
+    <style name="Theme.Sonaro" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:textViewStyle">@style/SonaroTextViewStyle</item>
+        <item name="android:windowBackground">@color/white</item>
+        <item name="android:colorBackground">@color/white</item>
+        <item name="android:buttonTint">@color/black</item>
+        <item name="android:progressTint">@color/black</item>
+        <item name="android:thumbTint">@color/black</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="SonaroTextViewStyle" parent="android:Widget.Material.TextView">
+        <item name="android:textColor">@color/black</item>
+    </style>
 </resources>

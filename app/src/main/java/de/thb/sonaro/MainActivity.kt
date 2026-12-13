@@ -1,6 +1,5 @@
 package de.thb.sonaro
 
-import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -29,9 +28,9 @@ import android.widget.CheckBox
 import android.widget.SeekBar
 import android.widget.TextView
 import android.provider.OpenableColumns
+import androidx.core.graphics.toColorInt
 
 class MainActivity : ComponentActivity() {
-
     private var service: SonaroWakeWordService? = null
     private var isBound = false
     private var isActivityStarted = false
@@ -39,9 +38,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var statusText: TextView
 
     // Tabs
-    private lateinit var mainTab: View
+    private lateinit var homeTab: View
     private lateinit var settingsTab: View
-    private lateinit var tabMain: TextView
+    private lateinit var tabHome: TextView
     private lateinit var tabSettings: TextView
 
     // Settings controls
@@ -154,32 +153,26 @@ class MainActivity : ComponentActivity() {
     }
 
     // ---- Tabs ----
-
     private fun setupTabs() {
-        mainTab = findViewById(R.id.mainTab)
+        homeTab = findViewById(R.id.homeTab)
         settingsTab = findViewById(R.id.settingsTab)
-        tabMain = findViewById(R.id.tabMain)
+        tabHome = findViewById(R.id.tabHome)
         tabSettings = findViewById(R.id.tabSettings)
 
-        tabMain.setOnClickListener { showTab(settings = false) }
+        tabHome.setOnClickListener { showTab(settings = false) }
         tabSettings.setOnClickListener { showTab(settings = true) }
         showTab(settings = false)
     }
 
     private fun showTab(settings: Boolean) {
-        mainTab.visibility = if (settings) View.GONE else View.VISIBLE
+        homeTab.visibility = if (settings) View.GONE else View.VISIBLE
         settingsTab.visibility = if (settings) View.VISIBLE else View.GONE
 
-        val active = Color.parseColor("#B39DFF")
-        val inactive = Color.parseColor("#80FFFFFF")
-        tabMain.setTextColor(if (settings) inactive else active)
-        tabSettings.setTextColor(if (settings) active else inactive)
-        tabMain.setTypeface(null, if (settings) Typeface.NORMAL else Typeface.BOLD)
+        tabHome.setTypeface(null, if (settings) Typeface.NORMAL else Typeface.BOLD)
         tabSettings.setTypeface(null, if (settings) Typeface.BOLD else Typeface.NORMAL)
     }
 
     // ---- Settings ----
-
     private fun setupSettings() {
         flashCheckBox = findViewById(R.id.flashCheckBox)
         unlockCheckBox = findViewById(R.id.unlockCheckBox)
@@ -250,7 +243,6 @@ class MainActivity : ComponentActivity() {
     }
 
     // ---- Custom alarm sound ----
-
     private fun applyCustomSound(s: SonaroWakeWordService, uri: Uri) {
         releaseSoundPermission(s.customSoundUri, keep = uri)
         s.customSoundUri = uri.toString()
