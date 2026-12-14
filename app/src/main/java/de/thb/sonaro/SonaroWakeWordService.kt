@@ -27,6 +27,8 @@ import com.voicute.wakeword.AudioCapture
 import com.voicute.wakeword.DetectionLogic
 import com.voicute.wakeword.WakeWordEngine
 import kotlin.math.sqrt
+import androidx.core.content.edit
+import androidx.core.net.toUri
 
 class SonaroWakeWordService : Service(), AudioCapture.Listener {
     inner class LocalBinder : Binder() {
@@ -70,7 +72,7 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
     /** Turns wake word detection on or off (main thread only). The foreground service stays alive. */
     fun setDetectionEnabled(enabled: Boolean) {
         isDetectionEnabled = enabled
-        prefs.edit().putBoolean(KEY_ENABLED, enabled).apply()
+        prefs.edit { putBoolean(KEY_ENABLED, enabled) }
 
         if (enabled) {
             startWakeWordDetection()
@@ -86,41 +88,42 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
     /** Blink the flashlight while the alert is active. */
     var flashFlashlight: Boolean
         get() = prefs.getBoolean(KEY_FLASH, true)
-        set(value) { prefs.edit().putBoolean(KEY_FLASH, value).apply() }
+        set(value) { prefs.edit { putBoolean(KEY_FLASH, value) } }
 
     /** Turn the screen on when the wake word is heard. */
     var unlockScreen: Boolean
         get() = prefs.getBoolean(KEY_UNLOCK, true)
-        set(value) { prefs.edit().putBoolean(KEY_UNLOCK, value).apply() }
+        set(value) { prefs.edit { putBoolean(KEY_UNLOCK, value) } }
 
     /** Screen brightness (0-100 %) to raise to during the alert. Never lowers the current brightness. */
     var brightnessPercent: Int
         get() = prefs.getInt(KEY_BRIGHTNESS, 100)
-        set(value) { prefs.edit().putInt(KEY_BRIGHTNESS, value.coerceIn(0, 100)).apply() }
+        set(value) { prefs.edit { putInt(KEY_BRIGHTNESS, value.coerceIn(0, 100)) } }
 
     /** Alarm volume (0-100 %) to raise to during the alert. Never lowers the current volume. */
     var volumePercent: Int
         get() = prefs.getInt(KEY_VOLUME, 100)
-        set(value) { prefs.edit().putInt(KEY_VOLUME, value.coerceIn(0, 100)).apply() }
+        set(value) { prefs.edit { putInt(KEY_VOLUME, value.coerceIn(0, 100)) } }
 
     /** Play the alarm sound during the alert. */
     var playSound: Boolean
         get() = prefs.getBoolean(KEY_SOUND, true)
-        set(value) { prefs.edit().putBoolean(KEY_SOUND, value).apply() }
+        set(value) { prefs.edit { putBoolean(KEY_SOUND, value) } }
 
     /** URI (as string) of the user's chosen alarm sound, or null to use the default alarm. */
     var customSoundUri: String?
         get() = prefs.getString(KEY_SOUND_URI, null)
         set(value) {
-            prefs.edit().apply {
+            prefs.edit {
                 if (value == null) remove(KEY_SOUND_URI) else putString(KEY_SOUND_URI, value)
-            }.apply()
+            }
         }
 
     /** How long (1-30 s) the alert actions last. */
     var durationSeconds: Int
         get() = prefs.getInt(KEY_DURATION, 5)
-        set(value) { prefs.edit().putInt(KEY_DURATION, value.coerceIn(1, 30)).apply() }
+        set(value) {
+            prefs.edit { putInt(KEY_DURATION, value.coerceIn(1, 30))} }
 
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -142,11 +145,7 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
             .setOngoing(true)
             .build()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-        } else {
-            startForeground(1, notification)
-        }
+        startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
 
         if (isDetectionEnabled) startWakeWordDetection()
 
@@ -154,16 +153,14 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Sonaro wake word detection",
-                NotificationManager.IMPORTANCE_LOW
-            )
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "Sonaro wake word detection",
+            NotificationManager.IMPORTANCE_LOW
+        )
 
-            getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(channel)
-        }
+        getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(channel)
     }
 
     override fun onMicError(msg: String?) {
@@ -193,7 +190,7 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
         if (wakeLock == null) {
             wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Sonaro:WakeWord")
         }
-        if (wakeLock?.isHeld == false) wakeLock?.acquire()
+        if (wakeLock?.isHeld == false) wakeLock?.acquire(1*60*1000L /*1 minute*/)
 
         running = true
         inferThread = Thread(::inferenceLoop, "SonaroInference").also { it.start() }
@@ -377,7 +374,7 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
      * falls back to the default alarm so the alert is never silent.
      */
     private fun startSound(allowCustom: Boolean = true) {
-        val custom: Uri? = if (allowCustom) customSoundUri?.let { Uri.parse(it) } else null
+        val custom: Uri? = if (allowCustom) customSoundUri?.toUri() else null
         val player = MediaPlayer()
         mediaPlayer = player
         try {

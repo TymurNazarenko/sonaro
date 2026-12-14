@@ -14,9 +14,6 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import android.Manifest.permission.WAKE_LOCK;
-import android.Manifest.permission.RECORD_AUDIO;
-import android.Manifest.permission.POST_NOTIFICATIONS;
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.net.toUri
@@ -28,7 +25,9 @@ import android.widget.CheckBox
 import android.widget.SeekBar
 import android.widget.TextView
 import android.provider.OpenableColumns
-import androidx.core.graphics.toColorInt
+import android.Manifest.permission.WAKE_LOCK
+import android.Manifest.permission.RECORD_AUDIO
+import android.Manifest.permission.POST_NOTIFICATIONS
 
 class MainActivity : ComponentActivity() {
     private var service: SonaroWakeWordService? = null
@@ -277,7 +276,7 @@ class MainActivity : ComponentActivity() {
             contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
         return name ?: uri.lastPathSegment ?: "Custom sound"
