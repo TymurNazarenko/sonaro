@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
@@ -25,14 +24,35 @@ import android.widget.CheckBox
 import android.widget.SeekBar
 import android.widget.TextView
 import android.provider.OpenableColumns
-import android.Manifest.permission.WAKE_LOCK
 import android.Manifest.permission.RECORD_AUDIO
 import android.Manifest.permission.POST_NOTIFICATIONS
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 
 class MainActivity : ComponentActivity() {
+    // Service
     private var service: SonaroWakeWordService? = null
     private var isBound = false
     private var isActivityStarted = false
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+            val s = (binder as SonaroWakeWordService.LocalBinder).getService()
+            service = s
+            s.stateListener = { enabled -> updateOnOffButton(enabled) }
+            updateOnOffButton(s.isDetectionEnabled)
+            pendingSoundUri?.let { applyCustomSound(s, it) }
+            pendingSoundUri = null
+            loadSettings(s)
+            Log.d("MainActivity", "Connected to SonaroWakeWordService")
+        }
+
+        override fun onServiceDisconnected(name: ComponentName) {
+            service = null
+            updateOnOffButton(false)
+            Log.d("MainActivity", "Disconnected from SonaroWakeWordService")
+        }
+    }
+
+    // Home
     private lateinit var onOffButton: ImageButton
     private lateinit var statusText: TextView
 
@@ -46,7 +66,7 @@ class MainActivity : ComponentActivity() {
 
     // Settings controls
     private lateinit var flashCheckBox: CheckBox
-    private lateinit var unlockCheckBox: CheckBox
+    private lateinit var turnOnScreenCheckBox: CheckBox
     private lateinit var soundCheckBox: CheckBox
     private lateinit var brightnessSeekBar: SeekBar
     private lateinit var volumeSeekBar: SeekBar
@@ -58,30 +78,13 @@ class MainActivity : ComponentActivity() {
     private lateinit var chooseSoundButton: Button
     private lateinit var clearSoundButton: Button
 
-    // The picker sends the activity to the background, which unbinds the service (see onStop).
-    // A picked file that arrives while unbound is held here and applied on reconnect.
-    private var pendingSoundUri: Uri? = null
+    // Permissions buttons
+    private lateinit var btnGrantRecordAudio: Button
+    private lateinit var btnGrantPostNotifications: Button
+    private lateinit var btnGrantWriteSettings: Button
 
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
-            val s = (binder as SonaroWakeWordService.LocalBinder).getService()
-            service = s
-            s.stateListener = { enabled -> updateButton(enabled) }
-            updateButton(s.isDetectionEnabled)
-            pendingSoundUri?.let { applyCustomSound(s, it) }
-            pendingSoundUri = null
-            loadSettings(s)
-            Log.d("MainActivity", "Connected to SonaroWakeWordService")
-        }
-
-        override fun onServiceDisconnected(name: ComponentName) {
-            service = null
-            updateButton(false)
-            setSettingsEnabled(false)
-            Log.d("MainActivity", "Disconnected from SonaroWakeWordService")
-        }
-    }
-
+    // Launchers
+    private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { updatePermissionButtons() }
     private val soundPickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -101,60 +104,25 @@ class MainActivity : ComponentActivity() {
             pendingSoundUri = uri
         }
     }
+    // The picker sends the activity to the background, which unbinds the service (see onStop). A picked file that arrives while unbound is held here and applied on reconnect.
+    private var pendingSoundUri: Uri? = null
 
-    private val microphonePermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            startWakeWordService()
-        } else {
-            Log.e("MainActivity", "Microphone permission denied")
-        }
-    }
 
-    private val notificationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            startWakeWordService()
-        } else {
-            Log.e("MainActivity", "Notification permission denied")
-        }
-    }
-
-    private val wakeLockPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            startWakeWordService()
-        } else {
-            Log.e("MainActivity", "Wake lock permission denied")
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        onOffButton = findViewById(R.id.onOffButton)
-        statusText = findViewById(R.id.statusText)
-        updateButton(false) // red until we know the service state
+        getFields()
 
         setupTabs()
+        setupHome()
         setupSettings()
-
-        onOffButton.setOnClickListener {
-            val s = service
-            if (s == null) {
-                Toast.makeText(this, "Service not connected yet", Toast.LENGTH_SHORT).show()
-            } else {
-                s.setDetectionEnabled(!s.isDetectionEnabled) // listener updates the button
-            }
-        }
+        setupPermissions()
     }
 
-    // Tabs
-    private fun setupTabs() {
+    private fun getFields() {
+        // Tabs
         homeTab = findViewById(R.id.homeTab)
         settingsTab = findViewById(R.id.settingsTab)
         permissionsTab = findViewById(R.id.permissionsTab)
@@ -162,6 +130,32 @@ class MainActivity : ComponentActivity() {
         tabSettings = findViewById(R.id.tabSettings)
         tabPermissions = findViewById(R.id.tabPermissions)
 
+        // Home tab
+        onOffButton = findViewById(R.id.onOffButton)
+        statusText = findViewById(R.id.statusText)
+
+        // Settings tab
+        flashCheckBox = findViewById(R.id.flashCheckBox)
+        turnOnScreenCheckBox = findViewById(R.id.wakeScreenCheckBox)
+        soundCheckBox = findViewById(R.id.soundCheckBox)
+        brightnessSeekBar = findViewById(R.id.brightnessSeekBar)
+        volumeSeekBar = findViewById(R.id.volumeSeekBar)
+        brightnessValue = findViewById(R.id.brightnessValue)
+        volumeValue = findViewById(R.id.volumeValue)
+        durationSeekBar = findViewById(R.id.durationSeekBar)
+        durationValue = findViewById(R.id.durationValue)
+        soundFileName = findViewById(R.id.soundFileName)
+        chooseSoundButton = findViewById(R.id.chooseSoundButton)
+        clearSoundButton = findViewById(R.id.clearSoundButton)
+
+        // Permissions tab
+        btnGrantRecordAudio = findViewById(R.id.btnGrantRecordAudio)
+        btnGrantPostNotifications = findViewById(R.id.btnGrantPostNotifications)
+        btnGrantWriteSettings = findViewById(R.id.btnGrantWriteSettings)
+    }
+
+    // Tabs
+    private fun setupTabs() {
         tabHome.setOnClickListener { showTab(Tab.TAB_HOME) }
         tabSettings.setOnClickListener { showTab(Tab.TAB_SETTINGS) }
         tabPermissions.setOnClickListener { showTab(Tab.TAB_PERMISSIONS) }
@@ -196,27 +190,24 @@ class MainActivity : ComponentActivity() {
         TAB_HOME, TAB_SETTINGS, TAB_PERMISSIONS;
     }
 
+    // Home
+    private fun setupHome() {
+        updateOnOffButton(false) // off until we know the service state
+
+        onOffButton.setOnClickListener {
+            val s = service
+            if (s == null) {
+                Toast.makeText(this, "Service not connected yet", Toast.LENGTH_SHORT).show()
+            } else {
+                s.setDetectionEnabled(!s.isDetectionEnabled) // listener updates the button
+            }
+        }
+    }
+
     // Settings
     private fun setupSettings() {
-        flashCheckBox = findViewById(R.id.flashCheckBox)
-        unlockCheckBox = findViewById(R.id.unlockCheckBox)
-        soundCheckBox = findViewById(R.id.soundCheckBox)
-        brightnessSeekBar = findViewById(R.id.brightnessSeekBar)
-        volumeSeekBar = findViewById(R.id.volumeSeekBar)
-        brightnessValue = findViewById(R.id.brightnessValue)
-        volumeValue = findViewById(R.id.volumeValue)
-        durationSeekBar = findViewById(R.id.durationSeekBar)
-        durationValue = findViewById(R.id.durationValue)
-        soundFileName = findViewById(R.id.soundFileName)
-        chooseSoundButton = findViewById(R.id.chooseSoundButton)
-        clearSoundButton = findViewById(R.id.clearSoundButton)
-
-        // Controls stay disabled until the service is connected
-        setSettingsEnabled(false)
-        setupDurationListener()
-
         flashCheckBox.setOnCheckedChangeListener { _, checked -> service?.flashFlashlight = checked }
-        unlockCheckBox.setOnCheckedChangeListener { _, checked -> service?.unlockScreen = checked }
+        turnOnScreenCheckBox.setOnCheckedChangeListener { _, checked -> service?.unlockScreen = checked }
         soundCheckBox.setOnCheckedChangeListener { _, checked -> service?.playSound = checked }
 
         chooseSoundButton.setOnClickListener { soundPickerLauncher.launch(arrayOf("audio/*")) }
@@ -239,10 +230,8 @@ class MainActivity : ComponentActivity() {
             override fun onStartTrackingTouch(bar: SeekBar) {}
             override fun onStopTrackingTouch(bar: SeekBar) {}
         })
-    }
 
-    /** Seekbar progress 0..29 maps to 1..30 seconds. */
-    private fun setupDurationListener() {
+        /** Seekbar progress 0..29 maps to 1..30 seconds. */
         durationSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
                 val seconds = progress + 1
@@ -254,33 +243,48 @@ class MainActivity : ComponentActivity() {
         })
     }
 
-    /** Shows the service's stored settings in the UI (any write-back just stores the same value again). */
+    private fun setupPermissions() {
+        updatePermissionButtons()
+
+        btnGrantRecordAudio.setOnClickListener {
+            requestRecordAudio()
+        }
+
+        btnGrantPostNotifications.setOnClickListener {
+            requestPostNotifications()
+        }
+
+        btnGrantWriteSettings.setOnClickListener {
+            requestWriteSettings()
+        }
+    }
+
+    // Shows the service's stored settings in the UI (any write-back just stores the same value again)
     private fun loadSettings(s: SonaroWakeWordService) {
         flashCheckBox.isChecked = s.flashFlashlight
-        unlockCheckBox.isChecked = s.unlockScreen
+        turnOnScreenCheckBox.isChecked = s.unlockScreen
         soundCheckBox.isChecked = s.playSound
         brightnessSeekBar.progress = s.brightnessPercent
         volumeSeekBar.progress = s.volumePercent
         durationSeekBar.progress = s.durationSeconds - 1
-        setSettingsEnabled(true)
         updateSoundUi(s)
     }
 
-    // ---- Custom alarm sound ----
+    // Custom alarm sound
     private fun applyCustomSound(s: SonaroWakeWordService, uri: Uri) {
         releaseSoundPermission(s.customSoundUri, keep = uri)
         s.customSoundUri = uri.toString()
         updateSoundUi(s)
     }
 
-    /** Removes the custom sound so the default alarm is used again. */
+    // Removes the custom sound so the default alarm is used again
     private fun clearCustomSound(s: SonaroWakeWordService) {
         releaseSoundPermission(s.customSoundUri, keep = null)
         s.customSoundUri = null
         updateSoundUi(s)
     }
 
-    /** Gives back the persisted read permission of a previously chosen file (the system caps how many an app can hold). */
+    // Gives back the persisted read permission of a previously chosen sound file (the system caps how many an app can hold)
     private fun releaseSoundPermission(oldUri: String?, keep: Uri?) {
         if (oldUri == null || oldUri == keep?.toString()) return
         try {
@@ -307,68 +311,61 @@ class MainActivity : ComponentActivity() {
         return name ?: uri.lastPathSegment ?: "Custom sound"
     }
 
-    private fun setSettingsEnabled(enabled: Boolean) {
-        flashCheckBox.isEnabled = enabled
-        unlockCheckBox.isEnabled = enabled
-        soundCheckBox.isEnabled = enabled
-        brightnessSeekBar.isEnabled = enabled
-        volumeSeekBar.isEnabled = enabled
-        durationSeekBar.isEnabled = enabled
-        chooseSoundButton.isEnabled = enabled
-        // Clear is only useful while a custom sound is set; updateSoundUi refines this once connected
-        clearSoundButton.isEnabled = enabled && (service?.customSoundUri != null)
-    }
-
-    private fun updateButton(enabled: Boolean) {
+    private fun updateOnOffButton(enabled: Boolean) {
         val color = if (enabled) Color.rgb(46, 160, 67) else Color.rgb(200, 50, 50)
         onOffButton.backgroundTintList = ColorStateList.valueOf(color)
         // INVISIBLE (not GONE) so the button doesn't shift when the text appears
         statusText.visibility = if (enabled) View.VISIBLE else View.INVISIBLE
     }
 
+    private fun updatePermissionButtons() {
+        setButtonState(btnGrantRecordAudio, isRecordAudioGranted())
+        setButtonState(btnGrantPostNotifications, isPostNotificationsGranted())
+        setButtonState(btnGrantWriteSettings, isWriteSettingsGranted())
+    }
+
+    private fun setButtonState(button: Button, granted: Boolean) {
+        button.isEnabled = !granted
+        button.text = if (granted) "Granted" else "Grant"
+    }
+
+    private fun isRecordAudioGranted(): Boolean = ContextCompat.checkSelfPermission(this, RECORD_AUDIO) == PERMISSION_GRANTED
+    private fun isPostNotificationsGranted(): Boolean = ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS) == PERMISSION_GRANTED
+    private fun isWriteSettingsGranted(): Boolean = Settings.System.canWrite(this)
+    private fun areAllPermissionsGranted(): Boolean = isRecordAudioGranted() and isPostNotificationsGranted() and isWriteSettingsGranted();
+
+    private fun requestRecordAudio() = permissionLauncher.launch(RECORD_AUDIO)
+    private fun requestPostNotifications() = permissionLauncher.launch(POST_NOTIFICATIONS)
+    private fun requestWriteSettings() = startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, "package:$packageName".toUri()))
+
     override fun onStart() {
         super.onStart()
         isActivityStarted = true
 
-        if (hasAllPermissions()) {
+        if (areAllPermissionsGranted()) {
             startWakeWordService()
         } else {
-            if (!hasPermission(RECORD_AUDIO)) {
-                microphonePermissionLauncher.launch(RECORD_AUDIO)
+            if (!isRecordAudioGranted()) {
+                requestRecordAudio()
             }
 
-            if (!hasPermission(POST_NOTIFICATIONS)) {
-                notificationPermissionLauncher.launch(POST_NOTIFICATIONS)
-            }
-
-            if (!hasPermission(WAKE_LOCK)) {
-                wakeLockPermissionLauncher.launch(WAKE_LOCK)
-            }
-
-            if (!Settings.System.canWrite(this)) {
-                startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, "package:$packageName".toUri()))
+            if (!isPostNotificationsGranted()) {
+                requestPostNotifications()
             }
         }
     }
 
-    private fun hasPermission(permission: String): Boolean {
-        return ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun hasAllPermissions(): Boolean {
-        return hasPermission(RECORD_AUDIO) && hasPermission(POST_NOTIFICATIONS) && hasPermission(POST_NOTIFICATIONS) && Settings.System.canWrite(this)
-    }
-
     private fun startWakeWordService() {
-        if (!isActivityStarted || isBound) return
-        if (!hasAllPermissions()) return
+        if (!isActivityStarted) return
+        if (isBound) return
+        if (!areAllPermissionsGranted()) return
 
         val intent = Intent(this, SonaroWakeWordService::class.java)
 
         try {
             ContextCompat.startForegroundService(this, intent)
 
-            isBound = bindService(intent, connection, Context.BIND_AUTO_CREATE)
+            isBound = bindService(intent, connection, BIND_AUTO_CREATE)
 
             if (!isBound) {
                 Log.e("MainActivity", "Failed to bind to SonaroWakeWordService")
@@ -383,7 +380,6 @@ class MainActivity : ComponentActivity() {
 
         if (isBound) {
             service?.stateListener = null
-            setSettingsEnabled(false)
             unbindService(connection)
             isBound = false
             service = null
