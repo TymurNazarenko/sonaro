@@ -1,4 +1,5 @@
 - New tab: Permissions. This tab should allow the user to see which permissions are already given and which aren't, and to actually grant them
-- Automatically disable the service and the button when not enough permissions
+- Automatically disable the service and the button when there are not enough permissions
 - Open an activity on the lock screen to disable the alarm by pressing a button
+- Make settings save long-term after they are changed
 - Better on/off button (pulsing effect when it's on)

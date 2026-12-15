@@ -41,7 +41,7 @@
                     android:gravity="center">
 
                 <ImageButton
-                        android:id="@+id/centerButton"
+                        android:id="@+id/onOffButton"
                         android:layout_width="160dp"
                         android:layout_height="160dp"
                         android:background="@drawable/bg_power_button"
@@ -230,6 +230,114 @@
                         android:progress="29"/>
             </LinearLayout>
         </ScrollView>
+
+        <!-- Permissions tab-->
+        <ScrollView
+                android:id="@+id/permissionsTab"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:visibility="gone">
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                <!-- RECORD_AUDIO -->
+                <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingVertical="12dp">
+
+                    <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Microphone"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                    <Button
+                            android:id="@+id/btnGrantRecordAudio"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Grant" />
+                </LinearLayout>
+
+                <!-- POST_NOTIFICATIONS -->
+                <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingVertical="12dp">
+
+                    <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Notifications"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                    <Button
+                            android:id="@+id/btnGrantPostNotifications"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Grant" />
+                </LinearLayout>
+
+                <!-- WAKE_LOCK -->
+                <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingVertical="12dp">
+
+                    <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Keep device awake"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                    <Button
+                            android:id="@+id/btnGrantWakeLock"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Grant" />
+                </LinearLayout>
+
+                <!-- ACTION_MANAGE_WRITE_SETTINGS -->
+                <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingVertical="12dp">
+
+                    <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Modify system settings"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                    <Button
+                            android:id="@+id/btnGrantWriteSettings"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Grant" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
     </FrameLayout>
 
 
@@ -262,6 +370,15 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="Settings"
+                android:background="?android:attr/selectableItemBackground"/>
+
+        <TextView
+                android:id="@+id/tabPermissions"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="Permissions"
                 android:background="?android:attr/selectableItemBackground"/>
     </LinearLayout>
 </LinearLayout>

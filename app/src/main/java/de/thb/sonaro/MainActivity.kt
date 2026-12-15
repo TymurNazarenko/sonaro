@@ -33,14 +33,16 @@ class MainActivity : ComponentActivity() {
     private var service: SonaroWakeWordService? = null
     private var isBound = false
     private var isActivityStarted = false
-    private lateinit var button: ImageButton
+    private lateinit var onOffButton: ImageButton
     private lateinit var statusText: TextView
 
     // Tabs
     private lateinit var homeTab: View
     private lateinit var settingsTab: View
+    private lateinit var permissionsTab: View
     private lateinit var tabHome: TextView
     private lateinit var tabSettings: TextView
+    private lateinit var tabPermissions: TextView
 
     // Settings controls
     private lateinit var flashCheckBox: CheckBox
@@ -134,14 +136,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        button = findViewById(R.id.centerButton)
+        onOffButton = findViewById(R.id.onOffButton)
         statusText = findViewById(R.id.statusText)
         updateButton(false) // red until we know the service state
 
         setupTabs()
         setupSettings()
 
-        button.setOnClickListener {
+        onOffButton.setOnClickListener {
             val s = service
             if (s == null) {
                 Toast.makeText(this, "Service not connected yet", Toast.LENGTH_SHORT).show()
@@ -151,27 +153,50 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // ---- Tabs ----
+    // Tabs
     private fun setupTabs() {
         homeTab = findViewById(R.id.homeTab)
         settingsTab = findViewById(R.id.settingsTab)
+        permissionsTab = findViewById(R.id.permissionsTab)
         tabHome = findViewById(R.id.tabHome)
         tabSettings = findViewById(R.id.tabSettings)
+        tabPermissions = findViewById(R.id.tabPermissions)
 
-        tabHome.setOnClickListener { showTab(settings = false) }
-        tabSettings.setOnClickListener { showTab(settings = true) }
-        showTab(settings = false)
+        tabHome.setOnClickListener { showTab(Tab.TAB_HOME) }
+        tabSettings.setOnClickListener { showTab(Tab.TAB_SETTINGS) }
+        tabPermissions.setOnClickListener { showTab(Tab.TAB_PERMISSIONS) }
+        showTab(Tab.TAB_HOME)
     }
 
-    private fun showTab(settings: Boolean) {
-        homeTab.visibility = if (settings) View.GONE else View.VISIBLE
-        settingsTab.visibility = if (settings) View.VISIBLE else View.GONE
+    private fun showTab(tab: Tab) {
+        homeTab.visibility = View.GONE
+        settingsTab.visibility = View.GONE
+        permissionsTab.visibility = View.GONE
+        tabHome.setTypeface(null, Typeface.NORMAL)
+        tabSettings.setTypeface(null, Typeface.NORMAL)
+        tabPermissions.setTypeface(null, Typeface.NORMAL)
 
-        tabHome.setTypeface(null, if (settings) Typeface.NORMAL else Typeface.BOLD)
-        tabSettings.setTypeface(null, if (settings) Typeface.BOLD else Typeface.NORMAL)
+        when (tab) {
+            Tab.TAB_HOME -> {
+                homeTab.visibility = View.VISIBLE
+                tabHome.setTypeface(null, Typeface.BOLD)
+            }
+            Tab.TAB_SETTINGS -> {
+                settingsTab.visibility = View.VISIBLE
+                tabSettings.setTypeface(null, Typeface.BOLD)
+            }
+            Tab.TAB_PERMISSIONS -> {
+                permissionsTab.visibility = View.VISIBLE
+                tabPermissions.setTypeface(null, Typeface.BOLD)
+            }
+        }
     }
 
-    // ---- Settings ----
+    private enum class Tab {
+        TAB_HOME, TAB_SETTINGS, TAB_PERMISSIONS;
+    }
+
+    // Settings
     private fun setupSettings() {
         flashCheckBox = findViewById(R.id.flashCheckBox)
         unlockCheckBox = findViewById(R.id.unlockCheckBox)
@@ -296,7 +321,7 @@ class MainActivity : ComponentActivity() {
 
     private fun updateButton(enabled: Boolean) {
         val color = if (enabled) Color.rgb(46, 160, 67) else Color.rgb(200, 50, 50)
-        button.backgroundTintList = ColorStateList.valueOf(color)
+        onOffButton.backgroundTintList = ColorStateList.valueOf(color)
         // INVISIBLE (not GONE) so the button doesn't shift when the text appears
         statusText.visibility = if (enabled) View.VISIBLE else View.INVISIBLE
     }
