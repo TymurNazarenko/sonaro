@@ -202,7 +202,7 @@
                         android:layout_marginTop="16dp"
                         android:text="For the following: "/>
 
-                <!-- Duration (1-30 s, SeekBar progress 0-29) -->
+                <!-- Duration (1-60 s, SeekBar progress 0-59) -->
                 <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -213,7 +213,7 @@
                             android:id="@+id/durationValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="5"/>
+                            android:text="30"/>
 
                     <TextView
                             android:layout_width="wrap_content"
@@ -226,8 +226,8 @@
                         android:id="@+id/durationSeekBar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:max="29"
-                        android:progress="4"/>
+                        android:max="59"
+                        android:progress="29"/>
             </LinearLayout>
         </ScrollView>
     </FrameLayout>

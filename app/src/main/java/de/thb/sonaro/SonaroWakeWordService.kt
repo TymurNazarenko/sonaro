@@ -121,9 +121,9 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
 
     /** How long (1-30 s) the alert actions last. */
     var durationSeconds: Int
-        get() = prefs.getInt(KEY_DURATION, 5)
+        get() = prefs.getInt(KEY_DURATION, 30)
         set(value) {
-            prefs.edit { putInt(KEY_DURATION, value.coerceIn(1, 30))} }
+            prefs.edit { putInt(KEY_DURATION, value.coerceIn(1, 60))} }
 
     private var wakeLock: PowerManager.WakeLock? = null
 
