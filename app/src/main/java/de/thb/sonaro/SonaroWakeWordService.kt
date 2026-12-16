@@ -60,16 +60,16 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    private val prefs by lazy { getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
 
-    /** Whether the user has wake word detection switched on. The service itself keeps running either way. */
+    // Whether the user has wake word detection switched on. The service itself keeps running either way.
     var isDetectionEnabled: Boolean = true
         private set
 
-    /** Called on the main thread whenever detection is toggled. Set by the bound UI. */
+    // Called on the main thread whenever detection is toggled. Set by the bound UI.
     var stateListener: ((Boolean) -> Unit)? = null
 
-    /** Turns wake word detection on or off (main thread only). The foreground service stays alive. */
+    // Turns wake word detection on or off (main thread only). The foreground service stays alive.
     fun setDetectionEnabled(enabled: Boolean) {
         isDetectionEnabled = enabled
         prefs.edit { putBoolean(KEY_ENABLED, enabled) }

@@ -1,5 +1,4 @@
-- Automatically disable the service and the button when there are not enough permissions
 - Open an activity on the lock screen to disable the alarm by pressing a button
   - Stop using the write settings permission once we add this activity, since we can just increase the brightness of the activity to the specified value
-- Make settings save long-term after they are changed
+- Automatically disable and lock the button when there are not enough permissions
 - Better on/off button (pulsing effect when it's on)
