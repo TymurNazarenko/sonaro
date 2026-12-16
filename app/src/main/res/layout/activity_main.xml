@@ -289,29 +289,6 @@
                             android:layout_height="wrap_content"
                             android:text="Grant" />
                 </LinearLayout>
-
-                <!-- ACTION_MANAGE_WRITE_SETTINGS -->
-                <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:paddingVertical="12dp">
-
-                    <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Increase brightness"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
-
-                    <Button
-                            android:id="@+id/btnGrantWriteSettings"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Grant" />
-                </LinearLayout>
             </LinearLayout>
         </ScrollView>
     </FrameLayout>

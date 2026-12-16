@@ -1,8 +1,10 @@
 package de.thb.sonaro
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -23,6 +25,9 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
+import androidx.annotation.RequiresPermission
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import com.voicute.wakeword.AudioCapture
 import com.voicute.wakeword.DetectionLogic
 import com.voicute.wakeword.WakeWordEngine
@@ -39,7 +44,7 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
 
     override fun onBind(intent: Intent): IBinder = binder
 
-    private companion object {
+    companion object {
         const val TAG = "Sonaro"
         const val CHANNEL_ID = "sonaro_wake_word_channel"
         const val INFERENCE_INTERVAL_MS = 30L            // ~33 fps inference
@@ -56,6 +61,7 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
         const val KEY_SOUND = "play_sound"
         const val KEY_DURATION = "duration_seconds"
         const val KEY_SOUND_URI = "custom_sound_uri"
+        const val ACTION_ALERT_BUTTON = "com.example.app.ALERT_BUTTON"
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -134,22 +140,8 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        createAlertChannel()
         isDetectionEnabled = prefs.getBoolean(KEY_ENABLED, true)
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("Sonaro")
-            .setContentText("Android requires apps to show a notification for foreground services. You can disable notifications from Sonaro, functionality will not be affected.")
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setOngoing(true)
-            .build()
-
-        startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-
-        if (isDetectionEnabled) startWakeWordDetection()
-
-        return START_STICKY
     }
 
     private fun createNotificationChannel() {
@@ -313,13 +305,51 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
         if (!isDetectionEnabled || alertActive) return
         alertActive = true
 
+        createFullscreenAlarm()
+
         if (unlockScreen) wakeScreen()
-        raiseBrightness()
         if (playSound) raiseVolume() // must come before startSound()
 
         if (flashFlashlight) mainHandler.post(flashRunnable)
         if (playSound) startSound()
         mainHandler.postDelayed(stopAlertRunnable, alertDurationMs)
+    }
+
+    private fun createAlertChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                "alerts",
+                "Alerts",
+                NotificationManager.IMPORTANCE_HIGH  // needed for full-screen intent
+            ).apply {
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+            getSystemService(NotificationManager::class.java)
+                .createNotificationChannel(channel)
+        }
+    }
+
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
+    private fun createFullscreenAlarm() {
+        val alertIntent = Intent(this, AlertActivity::class.java).apply {
+            putExtra("alertDurationMs", alertDurationMs)
+        }
+
+        val pending = PendingIntent.getActivity(
+            this, 0, alertIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val notification = NotificationCompat.Builder(this, "alerts")
+            .setSmallIcon(R.drawable.ic_power)
+            .setContentTitle("Alert")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setContentIntent(pending)
+            .setFullScreenIntent(pending, true)
+            .build()
+
+        NotificationManagerCompat.from(this).notify(2, notification)
     }
 
     private fun stopWakeWordDetection() {
@@ -424,14 +454,11 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
         alertActive = false
 
         restoreVolume()
-        restoreBrightness()
         releaseScreen()
     }
 
     private var screenWakeLock: PowerManager.WakeLock? = null
     private var savedVolume: Int? = null
-    private var savedBrightness: Int? = null
-    private var savedBrightnessMode: Int? = null
 
     private val audioManager by lazy { getSystemService(AudioManager::class.java) }
 
@@ -451,48 +478,6 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
     private fun releaseScreen() {
         screenWakeLock?.let { if (it.isHeld) it.release() }
         screenWakeLock = null
-    }
-
-    private fun raiseBrightness() {
-        val target = brightnessPercent * 255 / 100
-        if (target <= 0) return
-        if (!Settings.System.canWrite(this)) {
-            Log.w(TAG, "WRITE_SETTINGS not granted, skipping brightness")
-            return
-        }
-        try {
-            val cr = contentResolver
-            savedBrightnessMode = Settings.System.getInt(
-                cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
-            )
-            savedBrightness = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128)
-            if (target <= savedBrightness!!) { // already bright enough, only ever increase
-                savedBrightness = null
-                savedBrightnessMode = null
-                return
-            }
-            Settings.System.putInt(
-                cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
-            )
-            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, target)
-        } catch (e: Exception) {
-            Log.e(TAG, "Could not set brightness", e)
-        }
-    }
-
-    private fun restoreBrightness() {
-        val mode = savedBrightnessMode
-        val brightness = savedBrightness
-        if (mode == null || brightness == null) return
-        try {
-            val cr = contentResolver
-            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, brightness)
-            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, mode)
-        } catch (e: Exception) {
-            Log.e(TAG, "Could not restore brightness", e)
-        }
-        savedBrightness = null
-        savedBrightnessMode = null
     }
 
     private fun raiseVolume() {
@@ -516,6 +501,30 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
             Log.e(TAG, "Could not restore volume", e)
         }
         savedVolume = null
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_ALERT_BUTTON -> onAlertButtonPressed()
+            else -> {
+                val notification = Notification.Builder(this, CHANNEL_ID)
+                    .setContentTitle("Sonaro")
+                    .setContentText("Android requires apps to show a notification for foreground services. You can disable notifications from Sonaro, functionality will not be affected.")
+                    .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                    .setOngoing(true)
+                    .build()
+
+                startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+
+                if (isDetectionEnabled) startWakeWordDetection()
+            }
+        }
+        return START_STICKY
+    }
+
+    private fun onAlertButtonPressed() {
+        NotificationManagerCompat.from(this).cancel(2)
+        stopAlert()
     }
 
     override fun onDestroy() {

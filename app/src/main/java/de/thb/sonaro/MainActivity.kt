@@ -83,7 +83,6 @@ class MainActivity : ComponentActivity() {
     // Permissions buttons
     private lateinit var btnGrantRecordAudio: Button
     private lateinit var btnGrantPostNotifications: Button
-    private lateinit var btnGrantWriteSettings: Button
 
     // Launchers
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { updatePermissionButtons() }
@@ -142,7 +141,6 @@ class MainActivity : ComponentActivity() {
         // Permissions tab
         btnGrantRecordAudio = findViewById(R.id.btnGrantRecordAudio)
         btnGrantPostNotifications = findViewById(R.id.btnGrantPostNotifications)
-        btnGrantWriteSettings = findViewById(R.id.btnGrantWriteSettings)
     }
 
     // Tabs
@@ -236,7 +234,6 @@ class MainActivity : ComponentActivity() {
         updatePermissionButtons()
         btnGrantRecordAudio.setOnClickListener { requestRecordAudio() }
         btnGrantPostNotifications.setOnClickListener { requestPostNotifications() }
-        btnGrantWriteSettings.setOnClickListener { requestWriteSettings() }
     }
 
     // Shows the service's stored settings in the UI (any write-back just stores the same value again)
@@ -293,7 +290,6 @@ class MainActivity : ComponentActivity() {
     private fun updatePermissionButtons() {
         updatePermissionsButton(btnGrantRecordAudio, isRecordAudioGranted())
         updatePermissionsButton(btnGrantPostNotifications, isPostNotificationsGranted())
-        updatePermissionsButton(btnGrantWriteSettings, isWriteSettingsGranted())
     }
 
     private fun updatePermissionsButton(button: Button, granted: Boolean) {
@@ -303,11 +299,9 @@ class MainActivity : ComponentActivity() {
 
     private fun isRecordAudioGranted(): Boolean = ContextCompat.checkSelfPermission(this, RECORD_AUDIO) == PERMISSION_GRANTED
     private fun isPostNotificationsGranted(): Boolean = ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS) == PERMISSION_GRANTED
-    private fun isWriteSettingsGranted(): Boolean = Settings.System.canWrite(this)
-    private fun areAllPermissionsGranted(): Boolean = isRecordAudioGranted() and isPostNotificationsGranted() and isWriteSettingsGranted();
+    private fun areAllPermissionsGranted(): Boolean = isRecordAudioGranted() and isPostNotificationsGranted();
     private fun requestRecordAudio() = permissionLauncher.launch(RECORD_AUDIO)
     private fun requestPostNotifications() = permissionLauncher.launch(POST_NOTIFICATIONS)
-    private fun requestWriteSettings() = startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, "package:$packageName".toUri()))
 
     override fun onStart() {
         super.onStart()
