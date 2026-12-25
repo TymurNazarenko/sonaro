@@ -51,7 +51,7 @@ class SonaroWakeWordService : Service(), AudioCapture.Listener {
         const val CAPTURE_RESTART_IDLE_MS = 1_800_000L   // restart capture after 30 min without audio activity
         const val MIN_RESTART_GAP_MS = 600_000L          // never restart capture more often than every 10 min
         const val RMS_GATE = 30f                         // skip inference when near-silent (saves CPU/battery)
-        const val THRESHOLD = 0.50f                      // detection probability threshold
+        const val THRESHOLD = 0.85f                      // detection probability threshold
         const val PREFS = "sonaro_prefs"
         const val KEY_ENABLED = "detection_enabled"
         const val KEY_FLASH = "flash_flashlight"
